@@ -97,9 +97,6 @@ class Stream:
 
     def set_blocking(self, value):
         """Set the blocking state of the file-like object"""
-        if hasattr(self.fd, 'setblocking'):
-            self.fd.setblocking(value)
-            return True
         return set_blocking(self.fd, value)
 
     def read(self, n=4096):
