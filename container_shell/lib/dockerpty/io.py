@@ -200,7 +200,8 @@ class Demuxer:
         Initialize a new Demuxer reading from `stream`.
         """
         self.stream = stream
-        self.remain = 0
+        self.buffer = b''
+        self.current_packet_size = None
 
     def fileno(self):
         """
@@ -214,7 +215,6 @@ class Demuxer:
         """Set the blocking value on the stream"""
         return self.stream.set_blocking(value)
 
-    #pylint: disable=R1710
     def read(self, n=4096):
         """
         Read up to `n` bytes of data from the Stream, after demuxing.
@@ -225,18 +225,33 @@ class Demuxer:
         Because demuxing involves scanning 8-byte headers, the actual amount of
         data read from the underlying stream may be greater than `n`.
         """
-        size = self._next_packet_size(n)
-        if size <= 0:
-            return
-
-        data = six.binary_type()
-        while len(data) < size:
-            nxt = self.stream.read(size - len(data))
-            if not nxt:
-                # the stream has closed, return what data we got
-                return data
-            data = data + nxt
-        return data
+        # Read more data from underlying stream if needed
+        while True:
+            # If we don't know the current packet size, try to read header
+            if self.current_packet_size is None:
+                packet_size = self._next_packet_size(n)
+                if packet_size is None:
+                    # Need more data to read header
+                    data = self.stream.read(n)
+                    if data is None or len(data) == 0:
+                        return None  # EOF
+                    self.buffer += data
+                    continue
+                self.current_packet_size = packet_size
+            
+            # We know the packet size, check if we have enough data
+            if len(self.buffer) >= self.current_packet_size:
+                # Extract the payload
+                result = self.buffer[:min(n, self.current_packet_size)]
+                self.buffer = self.buffer[self.current_packet_size:]
+                self.current_packet_size = None
+                return result
+            else:
+                # Need more data to complete the packet
+                data = self.stream.read(n)
+                if data is None or len(data) == 0:
+                    return None  # EOF
+                self.buffer += data
 
     def write(self, data):
         """
@@ -248,17 +263,13 @@ class Demuxer:
         """
         Delegates to underlying Stream.
         """
-        if hasattr(self.stream, 'needs_write'):
-            return self.stream.needs_write()
-        return False
+        return self.stream.needs_write()
 
     def do_write(self):
         """
         Delegates to underlying Stream.
         """
-        if hasattr(self.stream, 'do_write'):
-            return self.stream.do_write()
-        return False
+        return self.stream.do_write()
 
     def close(self):
         """
@@ -267,29 +278,26 @@ class Demuxer:
         return self.stream.close()
 
     def _next_packet_size(self, n=0):
-        size = 0
-
-        if self.remain > 0:
-            size = min(n, self.remain)
-            self.remain -= size
-        else:
-            data = six.binary_type()
-            while len(data) < 8:
-                nxt = self.stream.read(8 - len(data))
-                if not nxt:
-                    # The stream has closed, there's nothing more to read
-                    return 0
-                data = data + nxt
-
-            if len(data) == 8:
-                __, actual = struct.unpack('>BxxxL', data)
-                size = min(n, actual)
-                self.remain = actual - size
-        return size
+        """
+        Parse the next packet header to determine payload size.
+        Returns the payload size if a complete header is available, None otherwise.
+        """
+        if len(self.buffer) < 8:
+            return None
+        
+        # Extract 8-byte header
+        header = self.buffer[:8]
+        # First 4 bytes are stream type (we ignore this)
+        # Next 4 bytes are payload length in big-endian format
+        payload_length = struct.unpack('>I', header[4:8])[0]
+        
+        # Remove header from buffer
+        self.buffer = self.buffer[8:]
+        
+        return payload_length
 
     def __repr__(self):
-        return "{cls}({stream})".format(cls=type(self).__name__,
-                                        stream=self.stream)
+        return "{cls}({stream})".format(cls=type(self).__name__, stream=self.stream)
 
 
 class Pump:
