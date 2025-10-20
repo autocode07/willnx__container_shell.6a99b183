@@ -56,7 +56,7 @@ class Terminal:
         with Terminal(sys.stdin, raw=True):
             do_things_in_raw_mode()
     """
-    #pylint: disable=C0103
+
     def __init__(self, fd, raw=True):
         """
         Initialize a terminal for the tty with stdin attached to `fd`.
@@ -67,8 +67,8 @@ class Terminal:
         """
         self.fd = fd
         self.raw = raw
-        self.original_attributes = None
-
+        self.old_attrs = None
+        self.started = False
 
     def __enter__(self):
         """
@@ -77,13 +77,11 @@ class Terminal:
         self.start()
         return self
 
-
     def __exit__(self, *_):
         """
         Invoked when a `with` block is finished.
         """
         self.stop()
-
 
     def israw(self):
         """
@@ -91,17 +89,19 @@ class Terminal:
         """
         return self.raw
 
-
     def start(self):
         """
         Saves the current terminal attributes and makes the tty raw.
 
         This method returns None immediately.
         """
-        if os.isatty(self.fd.fileno()) and self.israw():
-            self.original_attributes = termios.tcgetattr(self.fd)
-            tty.setraw(self.fd)
-
+        if self.started or not self.raw:
+            return
+        
+        if os.isatty(self.fd.fileno()):
+            self.old_attrs = termios.tcgetattr(self.fd)
+            tty.setraw(self.fd.fileno())
+            self.started = True
 
     def stop(self):
         """
@@ -109,15 +109,11 @@ class Terminal:
 
         If the raw terminal was not started, does nothing.
         """
-        if self.original_attributes is not None:
-            termios.tcsetattr(
-                self.fd,
-                termios.TCSADRAIN,
-                self.original_attributes,
-            )
+        if not self.started or self.old_attrs is None:
+            return
+        
+        termios.tcsetattr(self.fd, termios.TCSADRAIN, self.old_attrs)
+        self.started = False
 
     def __repr__(self):
-        return "{cls}({fd}, raw={raw})".format(
-            cls=type(self).__name__,
-            fd=self.fd,
-            raw=self.raw)
+        return f"Terminal(fd={self.fd}, raw={self.raw})"
