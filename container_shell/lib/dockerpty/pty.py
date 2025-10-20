@@ -295,10 +295,8 @@ class PseudoTerminal:
         :param pumps: The list of pumps
         :type pumps: List
         """
-        pump = None
         for pump in pumps:
-            if pump.from_stream.fd.name == '<stdin>':
-                break
-        else:
-            raise RuntimeError('No pump for stdin found')
-        return pump
+            if hasattr(pump, 'from_stream') and hasattr(pump.from_stream, 'fd'):
+                if pump.from_stream.fd == sys.stdin:
+                    return pump
+        return None
