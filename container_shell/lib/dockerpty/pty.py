@@ -255,36 +255,6 @@ class PseudoTerminal:
             self.resize()
             keep_running = True
             stdin_stream = self._get_stdin_pump(pumps)
-            while keep_running:
-                read_pumps = [p for p in pumps if not p.eof]
-                write_streams = [p.to_stream for p in pumps if p.to_stream.needs_write()]
-
-                read_ready, write_ready = io.select(read_pumps, write_streams, timeout=2)
-                try:
-                    for write_stream in write_ready:
-                        write_stream.do_write()
-
-                    for pump in read_ready:
-                        pump.flush()
-
-                    if sys.stdin.isatty():
-                        if all([p.is_done() for p in pumps]):
-                            keep_running = False
-                    elif stdin_stream.is_done():
-                        # If stdin isn't a TTY, this is probably an SSH session.
-                        # The most common use case for an SSH session without a
-                        # TTY is SCP/SFTP; like, someone coping a file to a remote
-                        # server. Those file transfer clients mark the end of
-                        # the session by sending an empty packet, then waiting
-                        # for the TCP session to terminate, We need to break out
-                        # of this loop to return control to the calling application
-                        # so it can tear down the SCP/SFTP process running inside
-                        # the container.
-                        keep_running = False
-
-                except SSLError as doh:
-                    if 'The operation did not complete' not in doh.strerror:
-                        raise doh
 
     @staticmethod
     def _get_stdin_pump(pumps):
