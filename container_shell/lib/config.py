@@ -19,12 +19,6 @@ def get_config(shell_command='', location=CONFIG_LOCATION):
     """
     config = _default()
     using_defaults = False
-    # Reading a user-defined config will cause any default values to be replaced
-    # by the user-defined values.
-    if not config.read(location):
-        # no config file exists. This section exists so we can communicate that
-        # back up the stack.
-        using_defaults = True
     if shell_command:
         config['config']['command'] = shell_command
     return config, using_defaults, location
