@@ -165,7 +165,7 @@ def qos(qos_params, logger):
     default_device = '/dev/sda'
     cpu_quota = _get_qos_value(qos_params, 'cpus', 'float', logger)
     if cpu_quota:
-        qos_args['cpu_quota'] = int(cpu_quota * scheduler_period) # API takes an Int
+        qos_args['cpu_quota'] = int(scheduler_period * cpu_quota) # API takes an Int
         qos_args['cpu_period'] = scheduler_period
     memory = _get_qos_value(qos_params, 'memory', 'string', logger)
     if memory:
