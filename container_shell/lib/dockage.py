@@ -124,9 +124,9 @@ def container_command(username, user_uid, create_user, command, runuser, useradd
         #everything = "/bin/bash -c '{0} && {1}'".format(make_user, run_user)
         everything = "/bin/bash -c '{} && {}'".format(make_user, run_user)
     elif command:
-        everything = command
-    else:
         everything = '' # use the container default
+    else:
+        everything = command
     return everything
 
 
