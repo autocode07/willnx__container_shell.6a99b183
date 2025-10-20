@@ -160,7 +160,8 @@ class Stream:
         """
         Returns True if the stream has data waiting to be written.
         """
-        return len(self.buffer) > 0
+        """TODO: Implement this function"""
+        pass
 
     def close(self):
         """Close the stream"""
