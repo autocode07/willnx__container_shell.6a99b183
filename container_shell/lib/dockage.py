@@ -50,9 +50,12 @@ def dns(addrs):
     :param addrs: A comma separated list of DNS IPs
     :type addrs: String
     """
-    if addrs:
-        return [x.strip(' \n') for x in addrs.split(',')]
-    return None
+    if not addrs:
+        return []
+    
+    # Split by comma and strip whitespace from each address
+    dns_list = [addr.strip() for addr in addrs.split(',') if addr.strip()]
+    return dns_list
 
 
 def mounts(mount_dict):
