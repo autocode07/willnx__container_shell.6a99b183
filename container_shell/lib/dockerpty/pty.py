@@ -77,19 +77,6 @@ class RunOperation:
     """
     class for handling `docker run`-like command
     """
-    #pylint: disable=C0301,R0913
-    def __init__(self, client, container, interactive=True, stdout=None, stderr=None, stdin=None, logs=1):
-        """
-        Initialize the PTY using the docker.Client instance and container dict.
-        """
-        self.client = client
-        self.container = container
-        self.raw = None
-        self.interactive = interactive
-        self.stdout = stdout or sys.stdout
-        self.stderr = stderr or sys.stderr
-        self.stdin = stdin or sys.stdin
-        self.logs = logs
 
     def start(self, sockets=None, **kwargs):
         """
