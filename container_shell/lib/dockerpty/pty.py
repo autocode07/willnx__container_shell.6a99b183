@@ -140,10 +140,6 @@ class RunOperation:
 
         def attach_socket(key):
             if info['Config']['Attach{0}'.format(key.capitalize())]:
-                socket = self.client.attach_socket(
-                    self.container,
-                    {key: 1, 'stream': 1, 'logs': self.logs},
-                )
                 stream = io.Stream(socket)
                 #pylint: disable=R1705
                 if info['Config']['Tty']:
