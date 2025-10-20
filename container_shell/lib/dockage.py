@@ -203,12 +203,4 @@ def _get_qos_value(qos_params, value_name, value_type, logger):
         caster = int
     elif value_type == 'float':
         caster = float
-    try:
-        value = qos_params.get(value_name, None)
-        if value:
-            value = caster(value)
-    except ValueError:
-        value = None
-        msg = "Invalid value supplied in INI section 'qos' for key {}".format(value_name)
-        logger.error("%s: Supplied: %s, expected %s", msg, qos_params.get('cpus'), value_type)
     return value
